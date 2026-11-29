@@ -12,6 +12,6 @@ permissions:
 
 jobs:
   trivy:
-    uses: aeroschmidt/security-workflows/.github/workflows/trivy.yml@main
+    uses: schmidt-security-lab/security-workflows/.github/workflows/trivy.yml@main
     with:
       publish-sarif: false

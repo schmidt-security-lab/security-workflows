@@ -15,8 +15,8 @@ Reusable security workflows with informational Trivy dependency scanning.
 
 ## Use from another repository
 
-1. Confirm that the caller is a private repository owned by `aeroschmidt`.
-2. In this repository, open **Settings > Actions > General > Access** and explicitly allow access from private repositories owned by the same account. This access setting has not been enabled automatically.
+1. Confirm that the caller is a private repository in `schmidt-security-lab`.
+2. In this repository, open **Settings > Actions > General > Access** and explicitly allow access from repositories in the same organization. This access setting has not been enabled automatically.
 3. Copy `examples/trivy-caller.yml` into the caller's `.github/workflows/trivy.yml`.
 4. Open a pull request and inspect its Actions run, summary, and report artifact.
 5. If Code Scanning is available, set `publish-sarif: true` in the caller. Results are published in the caller repository, not here.
@@ -25,9 +25,9 @@ The example uses `@main` for a moving central policy. Consumers requiring review
 
 ## Private repository access limitation
 
-This central repository is private and owned by a personal account. GitHub supports sharing its reusable workflows only with other private repositories owned by that same account. It cannot be directly called by the public `schmidt-security-lab/scanner-instrument-store` repository or by repositories owned by the lab organizations.
+This central repository is private and owned by `schmidt-security-lab`. GitHub supports sharing its reusable workflows with other private repositories in that organization after the Actions access setting is enabled. Public callers can only use reusable workflows stored in public repositories, so the public `schmidt-security-lab/scanner-instrument-store` repository still cannot call this private workflow directly.
 
-Supporting those callers requires a separate visibility/ownership decision. No application repository has been modified, transferred, or made private by this setup.
+Supporting the public scanner requires a separate visibility or integration decision. The central repository was transferred from `aeroschmidt` to `schmidt-security-lab`; no application repository has been modified or made private. GitHub Actions does not follow reusable-workflow redirects, so callers must use the current `schmidt-security-lab/security-workflows` path.
 
 ## Manual verification
 
@@ -42,6 +42,6 @@ This repository does not add merge rules. Existing caller rulesets can still imp
 ## Official references
 
 - [Reuse workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)
-- [Share workflows from a private personal repository](https://docs.github.com/en/actions/how-tos/reuse-automations/share-across-private-repositories)
+- [Share workflows with your organization](https://docs.github.com/en/actions/how-tos/reuse-automations/share-with-your-organization)
 - [Trivy GitHub Action](https://github.com/aquasecurity/trivy-action)
 - [Trivy Java coverage](https://www.trivy.dev/docs/latest/coverage/language/java/)
