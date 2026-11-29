@@ -1,0 +1,79 @@
+name: Reusable Trivy Dependency Scan
+
+on:
+  workflow_call:
+    inputs:
+      publish-sarif:
+        description: Publish findings to the caller repository's Code Scanning dashboard
+        required: false
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      publish-sarif:
+        description: Publish findings to Code Scanning (requires eligibility)
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    name: Trivy dependency scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out the caller repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Scan dependencies without failing on findings
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          skip-dirs: target,.git,.cache
+          format: sarif
+          output: trivy-results.sarif
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: '0'
+
+      - name: Summarize the report
+        shell: python
+        run: |
+          import json
+          import os
+          from pathlib import Path
+
+          report = json.loads(Path("trivy-results.sarif").read_text())
+          if report.get("version") != "2.1.0":
+              raise ValueError("Expected a SARIF 2.1.0 report")
+          count = sum(len(run.get("results", [])) for run in report["runs"])
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("## Trivy dependency scan\n\n")
+              summary.write(f"Reported findings: **{count}**.\n\n")
+              summary.write("Findings are informational. Download the SARIF artifact for details.\n")
+
+      - name: Save the SARIF report
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-dependency-report
+          path: trivy-results.sarif
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish results to Code Scanning
+        if: ${{ inputs.publish-sarif }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-dependencies
