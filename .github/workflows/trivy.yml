@@ -3,6 +3,11 @@ name: Reusable Trivy Dependency Scan
 on:
   workflow_call:
     inputs:
+      prepare-maven:
+        description: Build a Maven wrapper project to populate its local dependency cache before offline scanning
+        required: false
+        type: boolean
+        default: false
       publish-sarif:
         description: Publish findings to the caller repository's Code Scanning dashboard
         required: false
@@ -23,7 +28,7 @@ jobs:
   trivy:
     name: Trivy dependency scan
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
       security-events: write
@@ -33,8 +38,22 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Java for Maven dependency resolution
+        if: ${{ inputs.prepare-maven }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Populate the Maven dependency cache
+        if: ${{ inputs.prepare-maven }}
+        run: bash ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true package
+
       - name: Scan dependencies without failing on findings
         uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        env:
+          TRIVY_OFFLINE_SCAN: ${{ inputs.prepare-maven && 'true' || 'false' }}
         with:
           version: v0.76.2
           scan-type: fs
@@ -46,6 +65,7 @@ jobs:
           severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
           ignore-unfixed: false
           exit-code: '0'
+          timeout: 15m
 
       - name: Summarize the report
         shell: python
